@@ -1,0 +1,24 @@
+{
+  "name": "blockchain-imeta-trial",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vedansh2005/blockchain-imeta-trial.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Vedansh2005/blockchain-imeta-trial/issues"
+  },
+  "homepage": "https://github.com/Vedansh2005/blockchain-imeta-trial#readme",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^6.1.2",
+    "hardhat": "^2.29.1"
+  }
+}
