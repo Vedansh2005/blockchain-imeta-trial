@@ -185,7 +185,7 @@
       </div>
 
       <div class="detail-row">
-        <span class="label">ETH Balance</span>
+        <span class="label" id="balanceLabel">ETH Balance</span>
         <span id="balanceVal" class="value">0 ETH</span>
       </div>
 
@@ -227,6 +227,7 @@
 
       document.getElementById('accountVal').textContent = 'Not Connected';
       document.getElementById('accountVal').removeAttribute('title');
+      document.getElementById('balanceLabel').textContent = 'ETH Balance';
       document.getElementById('balanceVal').textContent = '0 ETH';
       document.getElementById('networkVal').textContent = '--';
       document.getElementById('chainIdVal').textContent = '--';
@@ -247,15 +248,32 @@
 
         isConnected = true;
 
+        const chainIdStr = network.chainId.toString();
+        let symbol = 'ETH';
+        let netName = network.name;
+
+        if (chainIdStr === '31337') {
+          netName = 'Hardhat Localhost';
+          symbol = 'ETH';
+        } else if (chainIdStr === '97') {
+          netName = 'BNB Smart Chain Testnet';
+          symbol = 'tBNB';
+        } else if (chainIdStr === '56') {
+          netName = 'BNB Smart Chain Mainnet';
+          symbol = 'BNB';
+        } else if (chainIdStr === '137') {
+          netName = 'Polygon Mainnet';
+          symbol = 'POL';
+        }
+
         // Update UI with wallet details
         document.getElementById('accountVal').textContent = address.substring(0, 6) + '...' + address.substring(address.length - 4);
         document.getElementById('accountVal').title = address;
-        document.getElementById('balanceVal').textContent = parseFloat(ethers.formatEther(balance)).toFixed(4) + ' ETH';
+        document.getElementById('balanceLabel').textContent = `${symbol} Balance`;
+        document.getElementById('balanceVal').textContent = parseFloat(ethers.formatEther(balance)).toFixed(4) + ' ' + symbol;
         
-        let netName = network.name;
-        if (network.chainId.toString() === '31337') netName = 'Hardhat Localhost';
         document.getElementById('networkVal').textContent = netName;
-        document.getElementById('chainIdVal').textContent = network.chainId.toString();
+        document.getElementById('chainIdVal').textContent = chainIdStr;
 
         // Update Badge and Button to Disconnect
         const badge = document.getElementById('statusBadge');
