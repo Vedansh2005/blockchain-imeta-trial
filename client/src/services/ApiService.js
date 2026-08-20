@@ -1,4 +1,6 @@
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = typeof window !== 'undefined' && window.location.hostname
+  ? `http://${window.location.hostname}:5000/api`
+  : 'http://localhost:5000/api';
 
 /**
  * ApiService — Base HTTP client class.
