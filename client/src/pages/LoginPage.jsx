@@ -3,10 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../styles/auth.css';
 
-/**
- * LoginPage — User authentication page.
- * Glassmorphic card with email/password form and JWT login.
- */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,89 +17,103 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
 
-    if (!email || !password) {
-      setError('Please fill in all fields.');
+    if (!email.trim() || !password) {
+      setError('Please provide both your email and password.');
       return;
     }
 
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Login failed. Please verify your credentials.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card glass-card">
+    <div className="auth-wrapper">
+      <div className="auth-card-modern glass-panel">
         <div className="auth-header">
-          <span className="auth-logo">⛓️</span>
-          <h1 className="auth-title">Welcome Back</h1>
-          <p className="auth-subtitle">Sign in to your iMeta Chain dashboard</p>
+          <div className="auth-logo-badge">⛓️</div>
+          <h1 className="auth-title">
+            Sign In to <span className="gradient-text">iMeta</span>
+          </h1>
+          <p className="auth-subtitle">
+            Secure Web3 gateway & multi-chain dashboard
+          </p>
+        </div>
+
+        <div className="auth-features">
+          <span className="auth-feature-pill">⚡ Instant Connect</span>
+          <span className="auth-feature-pill">🔒 JWT Encrypted</span>
+          <span className="auth-feature-pill">🌐 Multi-Chain EVM</span>
         </div>
 
         {error && (
-          <div className="auth-message error">
-            <span>⚠️</span> {error}
+          <div className="auth-alert-error">
+            <span>⚠️</span>
+            <span>{error}</span>
           </div>
         )}
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <div className="input-group">
-            <label htmlFor="email">Email Address</label>
+        <form className="auth-form" onSubmit={handleSubmit} style={{ marginTop: error ? '1rem' : '0' }}>
+          <div className="form-input-group">
+            <label className="form-input-label" htmlFor="login-email">
+              Email Address
+            </label>
             <input
-              id="email"
+              id="login-email"
               type="email"
-              className="input-field"
-              placeholder="you@example.com"
+              className="form-input"
+              placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
+              required
             />
           </div>
 
-          <div className="input-group">
-            <label htmlFor="password">Password</label>
-            <div className="password-wrapper">
+          <div className="form-input-group">
+            <label className="form-input-label" htmlFor="login-password">
+              Password
+            </label>
+            <div className="password-input-wrapper">
               <input
-                id="password"
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
-                className="input-field"
-                placeholder="Enter your password"
+                className="form-input"
+                placeholder="••••••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
+                required
               />
               <button
                 type="button"
-                className="password-toggle"
+                className="password-toggle-btn"
                 onClick={() => setShowPassword(!showPassword)}
-                tabIndex={-1}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? '🙈' : '👁️'}
               </button>
             </div>
           </div>
 
-          <div className="auth-submit">
-            <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? (
-                <span className="btn-loading">
-                  <span className="spinner"></span> Signing in...
-                </span>
-              ) : (
-                'Sign In'
-              )}
-            </button>
-          </div>
+          <button
+            type="submit"
+            className="btn-modern btn-modern-primary"
+            style={{ width: '100%', marginTop: '0.75rem', padding: '0.95rem' }}
+            disabled={loading}
+          >
+            {loading ? 'Authenticating...' : 'Sign In to Dashboard →'}
+          </button>
         </form>
 
         <div className="auth-footer">
-          Don't have an account? <Link to="/signup">Create one</Link>
+          Don't have an account yet? <Link to="/signup">Create one now</Link>
         </div>
       </div>
     </div>

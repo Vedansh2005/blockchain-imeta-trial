@@ -3,10 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../styles/auth.css';
 
-/**
- * SignupPage — User registration page.
- * Glassmorphic card with name, email, password, confirm password form.
- */
 export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -23,14 +19,13 @@ export default function SignupPage() {
     e.preventDefault();
     setError('');
 
-    // Client-side validation
-    if (!name || !email || !password || !confirmPassword) {
+    if (!name.trim() || !email.trim() || !password || !confirmPassword) {
       setError('Please fill in all fields.');
       return;
     }
 
     if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+      setError('Password must contain at least 6 characters.');
       return;
     }
 
@@ -41,108 +36,127 @@ export default function SignupPage() {
 
     setLoading(true);
     try {
-      await signup(name, email, password);
+      await signup(name.trim(), email.trim(), password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Signup failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card glass-card">
+    <div className="auth-wrapper">
+      <div className="auth-card-modern glass-panel">
         <div className="auth-header">
-          <span className="auth-logo">⛓️</span>
-          <h1 className="auth-title">Create Account</h1>
-          <p className="auth-subtitle">Join iMeta Chain and connect your wallet</p>
+          <div className="auth-logo-badge">🚀</div>
+          <h1 className="auth-title">
+            Create an <span className="gradient-text">Account</span>
+          </h1>
+          <p className="auth-subtitle">
+            Join iMeta Chain for seamless local & multi-chain Web3 management
+          </p>
+        </div>
+
+        <div className="auth-features">
+          <span className="auth-feature-pill">⚡ Free Account</span>
+          <span className="auth-feature-pill">🦊 MetaMask Sync</span>
+          <span className="auth-feature-pill">🛡️ Neon DB Secured</span>
         </div>
 
         {error && (
-          <div className="auth-message error">
-            <span>⚠️</span> {error}
+          <div className="auth-alert-error">
+            <span>⚠️</span>
+            <span>{error}</span>
           </div>
         )}
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <div className="input-group">
-            <label htmlFor="name">Full Name</label>
+        <form className="auth-form" onSubmit={handleSubmit} style={{ marginTop: error ? '1rem' : '0' }}>
+          <div className="form-input-group">
+            <label className="form-input-label" htmlFor="signup-name">
+              Full Name
+            </label>
             <input
-              id="name"
+              id="signup-name"
               type="text"
-              className="input-field"
-              placeholder="John Doe"
+              className="form-input"
+              placeholder="Alex Walker"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
+              required
             />
           </div>
 
-          <div className="input-group">
-            <label htmlFor="signup-email">Email Address</label>
+          <div className="form-input-group">
+            <label className="form-input-label" htmlFor="signup-email">
+              Email Address
+            </label>
             <input
               id="signup-email"
               type="email"
-              className="input-field"
-              placeholder="you@example.com"
+              className="form-input"
+              placeholder="alex@domain.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
+              required
             />
           </div>
 
-          <div className="input-group">
-            <label htmlFor="signup-password">Password</label>
-            <div className="password-wrapper">
+          <div className="form-input-group">
+            <label className="form-input-label" htmlFor="signup-password">
+              Password
+            </label>
+            <div className="password-input-wrapper">
               <input
                 id="signup-password"
                 type={showPassword ? 'text' : 'password'}
-                className="input-field"
+                className="form-input"
                 placeholder="Min. 6 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
+                required
               />
               <button
                 type="button"
-                className="password-toggle"
+                className="password-toggle-btn"
                 onClick={() => setShowPassword(!showPassword)}
-                tabIndex={-1}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? '🙈' : '👁️'}
               </button>
             </div>
           </div>
 
-          <div className="input-group">
-            <label htmlFor="confirm-password">Confirm Password</label>
+          <div className="form-input-group">
+            <label className="form-input-label" htmlFor="signup-confirm">
+              Confirm Password
+            </label>
             <input
-              id="confirm-password"
+              id="signup-confirm"
               type={showPassword ? 'text' : 'password'}
-              className="input-field"
+              className="form-input"
               placeholder="Re-enter your password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
+              required
             />
           </div>
 
-          <div className="auth-submit">
-            <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? (
-                <span className="btn-loading">
-                  <span className="spinner"></span> Creating account...
-                </span>
-              ) : (
-                'Create Account'
-              )}
-            </button>
-          </div>
+          <button
+            type="submit"
+            className="btn-modern btn-modern-primary"
+            style={{ width: '100%', marginTop: '0.75rem', padding: '0.95rem' }}
+            disabled={loading}
+          >
+            {loading ? 'Creating Account...' : 'Get Started Now →'}
+          </button>
         </form>
 
         <div className="auth-footer">
-          Already have an account? <Link to="/login">Sign in</Link>
+          Already registered? <Link to="/login">Sign in here</Link>
         </div>
       </div>
     </div>

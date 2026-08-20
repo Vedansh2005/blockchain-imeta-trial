@@ -1,160 +1,94 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ethers } from 'ethers';
+import { useState } from 'react';
 
-/**
- * Network configuration mapping — maps chain IDs to display names and symbols.
- */
-const NETWORK_MAP = {
-  '1': { name: 'Ethereum Mainnet', symbol: 'ETH' },
-  '5': { name: 'Goerli Testnet', symbol: 'ETH' },
-  '11155111': { name: 'Sepolia Testnet', symbol: 'ETH' },
-  '56': { name: 'BNB Smart Chain', symbol: 'BNB' },
-  '97': { name: 'BNB Testnet', symbol: 'tBNB' },
-  '137': { name: 'Polygon Mainnet', symbol: 'POL' },
-  '31337': { name: 'Hardhat Localhost', symbol: 'ETH' },
-};
+export default function WalletCard({
+  isConnected,
+  account,
+  balance,
+  network,
+  chainId,
+  symbol,
+  onConnect,
+  onDisconnect,
+  onCopyAddress,
+}) {
+  const [copied, setCopied] = useState(false);
 
-/**
- * WalletCard — MetaMask wallet connection component.
- * Migrated from the original index.html into a React component.
- */
-export default function WalletCard() {
-  const [isConnected, setIsConnected] = useState(false);
-  const [account, setAccount] = useState('');
-  const [balance, setBalance] = useState('0');
-  const [network, setNetwork] = useState('--');
-  const [chainId, setChainId] = useState('--');
-  const [symbol, setSymbol] = useState('ETH');
-
-  const updateWalletInfo = useCallback(async () => {
-    if (!window.ethereum) return;
-
-    try {
-      const provider = new ethers.BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
-      const address = await signer.getAddress();
-      const bal = await provider.getBalance(address);
-      const net = await provider.getNetwork();
-
-      const chainIdStr = net.chainId.toString();
-      const networkInfo = NETWORK_MAP[chainIdStr] || { name: net.name, symbol: 'ETH' };
-
-      setIsConnected(true);
-      setAccount(address);
-      setBalance(parseFloat(ethers.formatEther(bal)).toFixed(4));
-      setNetwork(networkInfo.name);
-      setChainId(chainIdStr);
-      setSymbol(networkInfo.symbol);
-    } catch (err) {
-      console.error('Wallet update error:', err);
-    }
-  }, []);
-
-  const connectWallet = async () => {
-    if (!window.ethereum) {
-      alert('MetaMask is not installed in your browser.');
-      return;
-    }
-    try {
-      await window.ethereum.request({ method: 'eth_requestAccounts' });
-      await updateWalletInfo();
-    } catch (err) {
-      console.error('Connection error:', err);
-    }
+  const handleCopy = () => {
+    if (!account) return;
+    navigator.clipboard.writeText(account);
+    setCopied(true);
+    if (onCopyAddress) onCopyAddress('Address copied to clipboard!');
+    setTimeout(() => setCopied(false), 2000);
   };
 
-  const disconnectWallet = () => {
-    setIsConnected(false);
-    setAccount('');
-    setBalance('0');
-    setNetwork('--');
-    setChainId('--');
-    setSymbol('ETH');
-  };
-
-  useEffect(() => {
-    if (!window.ethereum) return;
-
-    const handleAccountsChanged = (accounts) => {
-      if (accounts.length > 0 && isConnected) {
-        updateWalletInfo();
-      } else {
-        disconnectWallet();
-      }
-    };
-
-    const handleChainChanged = () => {
-      if (isConnected) updateWalletInfo();
-    };
-
-    window.ethereum.on('accountsChanged', handleAccountsChanged);
-    window.ethereum.on('chainChanged', handleChainChanged);
-
-    // Check if already connected
-    window.ethereum.request({ method: 'eth_accounts' }).then((accs) => {
-      if (accs.length > 0) updateWalletInfo();
-    });
-
-    return () => {
-      window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
-      window.ethereum.removeListener('chainChanged', handleChainChanged);
-    };
-  }, [isConnected, updateWalletInfo]);
-
-  const truncatedAddress = account
+  const truncated = account
     ? `${account.substring(0, 6)}...${account.substring(account.length - 4)}`
     : 'Not Connected';
 
   return (
-    <div className="wallet-section">
-      <div className="wallet-card glass-card">
-        <div className="wallet-header">
-          <div className="wallet-title">
-            <span className="wallet-title-icon">🦊</span>
-            MetaMask Wallet
+    <div className="wallet-hero-panel glass-panel">
+      <div className="wallet-hero-top">
+        <div className="wallet-brand-group">
+          <div className="metamask-fox-avatar">🦊</div>
+          <div>
+            <div className="wallet-brand-name">MetaMask Connection</div>
+            <div className="wallet-chain-badge">
+              <span className={`status-pulse ${isConnected ? 'online' : 'offline'}`}></span>
+              <span>{network || 'Standby'}</span>
+            </div>
           </div>
-
-          <button
-            className={`btn-primary wallet-connect-btn ${isConnected ? 'btn-danger' : ''}`}
-            onClick={isConnected ? disconnectWallet : connectWallet}
-          >
-            {isConnected ? 'Disconnect ✖' : 'Connect Wallet'}
-          </button>
         </div>
 
-        <div className="wallet-details">
-          <div className="wallet-detail-item">
-            <div className="wallet-detail-label">Status</div>
-            <div className="wallet-detail-value">
-              <span className={`wallet-status-badge ${isConnected ? 'connected' : 'disconnected'}`}>
-                <span className="status-dot"></span>
-                {isConnected ? 'Connected' : 'Disconnected'}
-              </span>
-            </div>
-          </div>
+        <button
+          className={`btn-modern ${isConnected ? 'btn-modern-danger' : 'btn-modern-primary'}`}
+          onClick={isConnected ? onDisconnect : onConnect}
+        >
+          {isConnected ? 'Disconnect ✖' : 'Connect Wallet 🦊'}
+        </button>
+      </div>
 
-          <div className="wallet-detail-item">
-            <div className="wallet-detail-label">Address</div>
-            <div className="wallet-detail-value" title={account}>
-              {truncatedAddress}
-            </div>
-          </div>
+      {/* Main Balance Display */}
+      <div className="wallet-balance-center">
+        <div className="balance-eyebrow">Available Balance</div>
+        <div className="balance-huge-value">
+          <span className="gradient-text">{balance}</span>
+          <span className="balance-symbol-tag">{symbol || 'ETH'}</span>
+        </div>
+      </div>
 
-          <div className="wallet-detail-item">
-            <div className="wallet-detail-label">{symbol} Balance</div>
-            <div className="wallet-detail-value">
-              {balance} {symbol}
-            </div>
+      {/* Grid of Key Wallet Attributes */}
+      <div className="wallet-specs-grid">
+        <div className="spec-card">
+          <div className="spec-card-label">Active Address</div>
+          <div className="spec-card-value-row">
+            <span className="spec-card-value mono" title={account}>
+              {truncated}
+            </span>
+            {account && (
+              <button
+                className="copy-icon-btn"
+                onClick={handleCopy}
+                title="Copy full address"
+              >
+                {copied ? '✅' : '📋'}
+              </button>
+            )}
           </div>
+        </div>
 
-          <div className="wallet-detail-item">
-            <div className="wallet-detail-label">Network</div>
-            <div className="wallet-detail-value">{network}</div>
+        <div className="spec-card">
+          <div className="spec-card-label">Network ID (Chain)</div>
+          <div className="spec-card-value-row">
+            <span className="spec-card-value mono">{chainId || '--'}</span>
           </div>
+        </div>
 
-          <div className="wallet-detail-item">
-            <div className="wallet-detail-label">Chain ID</div>
-            <div className="wallet-detail-value">{chainId}</div>
+        <div className="spec-card">
+          <div className="spec-card-label">Status</div>
+          <div className="spec-card-value-row">
+            <span className={`status-pill-badge ${isConnected ? 'connected' : 'disconnected'}`}>
+              {isConnected ? '● Connected' : '○ Disconnected'}
+            </span>
           </div>
         </div>
       </div>
