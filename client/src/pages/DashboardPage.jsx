@@ -68,6 +68,7 @@ export default function DashboardPage() {
     }
     try {
       await window.ethereum.request({ method: 'eth_requestAccounts' });
+      localStorage.setItem('wallet_connected', 'true');
       await updateWalletInfo();
       showToast('🦊 MetaMask connected successfully!');
     } catch (err) {
@@ -75,13 +76,27 @@ export default function DashboardPage() {
     }
   };
 
-  const disconnectWallet = () => {
+  const disconnectWallet = async () => {
+    localStorage.setItem('wallet_connected', 'false');
     setIsConnected(false);
     setAccount('');
     setBalance('0.0000');
     setNetwork('--');
     setChainId('--');
     setSymbol('ETH');
+
+    // Optionally try revoking permission in MetaMask if supported
+    if (window.ethereum?.request) {
+      try {
+        await window.ethereum.request({
+          method: 'wallet_revokePermissions',
+          params: [{ eth_accounts: {} }],
+        });
+      } catch {
+        // Fallback: local session state reset is already handled
+      }
+    }
+
     showToast('Wallet disconnected.');
   };
 
@@ -89,29 +104,38 @@ export default function DashboardPage() {
     if (!window.ethereum) return;
 
     const handleAccountsChanged = (accounts) => {
-      if (accounts.length > 0 && isConnected) {
+      if (accounts.length > 0 && localStorage.getItem('wallet_connected') === 'true') {
         updateWalletInfo();
       } else {
-        disconnectWallet();
+        setIsConnected(false);
+        setAccount('');
+        setBalance('0.0000');
+        setNetwork('--');
+        setChainId('--');
       }
     };
 
     const handleChainChanged = () => {
-      if (isConnected) updateWalletInfo();
+      if (localStorage.getItem('wallet_connected') === 'true') {
+        updateWalletInfo();
+      }
     };
 
     window.ethereum.on('accountsChanged', handleAccountsChanged);
     window.ethereum.on('chainChanged', handleChainChanged);
 
-    window.ethereum.request({ method: 'eth_accounts' }).then((accs) => {
-      if (accs.length > 0) updateWalletInfo();
-    });
+    // Auto-connect ONLY if user previously connected in this session
+    if (localStorage.getItem('wallet_connected') === 'true') {
+      window.ethereum.request({ method: 'eth_accounts' }).then((accs) => {
+        if (accs.length > 0) updateWalletInfo();
+      });
+    }
 
     return () => {
       window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
       window.ethereum.removeListener('chainChanged', handleChainChanged);
     };
-  }, [isConnected, updateWalletInfo]);
+  }, [updateWalletInfo]);
 
   const handleTransactionSuccess = (tx) => {
     setTransactions((prev) => [tx, ...prev]);
