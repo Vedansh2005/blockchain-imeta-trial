@@ -1,12 +1,50 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
+import { APXVD_CONFIG, getApxvdAddress, getExplorerTxLink } from '../config/tokenConfig';
 
-export default function SendCryptoWidget({ isConnected, symbol, onTransactionSuccess }) {
+const PRESET_FRIENDS = [
+  { name: 'Friend 1', address: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' },
+  { name: 'Friend 2', address: '0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC' },
+];
+
+export default function SendCryptoWidget({
+  isConnected,
+  symbol,
+  chainId,
+  apxvdBalance,
+  nativeBalance,
+  onTransactionSuccess,
+  onToast,
+}) {
+  const [selectedAsset, setSelectedAsset] = useState('APXVD'); // 'APXVD' or 'NATIVE'
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [txHash, setTxHash] = useState('');
   const [error, setError] = useState('');
+  const [friends, setFriends] = useState(PRESET_FRIENDS);
+
+  // Load saved friends
+  useEffect(() => {
+    const saved = localStorage.getItem('saved_friends_book');
+    if (saved) {
+      try {
+        setFriends(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
+
+  const handleMaxClick = () => {
+    if (selectedAsset === 'APXVD') {
+      const cleanBal = apxvdBalance ? apxvdBalance.replace(/,/g, '') : '0';
+      setAmount(cleanBal);
+    } else {
+      const maxNative = Math.max(0, parseFloat(nativeBalance || 0) - 0.002);
+      setAmount(maxNative.toFixed(4));
+    }
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -18,17 +56,19 @@ export default function SendCryptoWidget({ isConnected, symbol, onTransactionSuc
       return;
     }
 
-    if (!recipient.trim() || !amount.trim()) {
-      setError('Please provide both recipient address and amount.');
+    const cleanRecipient = recipient.trim();
+    if (!cleanRecipient || !amount.trim()) {
+      setError('Please provide recipient address and amount.');
       return;
     }
 
-    if (!ethers.isAddress(recipient.trim())) {
-      setError('Invalid recipient Ethereum/EVM address.');
+    if (!ethers.isAddress(cleanRecipient)) {
+      setError('Invalid recipient 0x wallet address.');
       return;
     }
 
-    if (isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+    const numAmount = parseFloat(amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
       setError('Please enter a valid amount greater than 0.');
       return;
     }
@@ -37,11 +77,23 @@ export default function SendCryptoWidget({ isConnected, symbol, onTransactionSuc
       setIsSending(true);
       const provider = new ethers.BrowserProvider(window.ethereum);
       const signer = await provider.getSigner();
+      const currentTokenAddress = getApxvdAddress(chainId);
 
-      const tx = await signer.sendTransaction({
-        to: recipient.trim(),
-        value: ethers.parseEther(amount.toString()),
-      });
+      let tx;
+      let assetSymbol = 'APXVD';
+
+      if (selectedAsset === 'APXVD') {
+        const tokenContract = new ethers.Contract(currentTokenAddress, APXVD_CONFIG.abi, signer);
+        const parsedAmount = ethers.parseUnits(amount.toString(), APXVD_CONFIG.decimals);
+        tx = await tokenContract.transfer(cleanRecipient, parsedAmount);
+        assetSymbol = 'APXVD';
+      } else {
+        tx = await signer.sendTransaction({
+          to: cleanRecipient,
+          value: ethers.parseEther(amount.toString()),
+        });
+        assetSymbol = symbol || 'tBNB';
+      }
 
       setTxHash(tx.hash);
       const receipt = await tx.wait();
@@ -49,96 +101,153 @@ export default function SendCryptoWidget({ isConnected, symbol, onTransactionSuc
       if (onTransactionSuccess) {
         onTransactionSuccess({
           hash: tx.hash,
-          to: recipient.trim(),
-          amount: amount,
-          symbol: symbol || 'ETH',
+          to: cleanRecipient,
+          amount: `${amount} ${assetSymbol}`,
+          symbol: assetSymbol,
           blockNumber: receipt?.blockNumber,
-          timestamp: new Date().toLocaleTimeString(),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          type: selectedAsset === 'APXVD' ? 'Token Transfer' : 'Native Transfer',
+          chainId: chainId,
         });
       }
 
-      setRecipient('');
+      if (onToast) onToast(`Sent ${amount} ${assetSymbol} successfully!`);
       setAmount('');
     } catch (err) {
-      console.error(err);
-      setError(err.reason || err.message || 'Transaction rejected or failed.');
+      console.error('Transfer error:', err);
+      setError(err.reason || err.message || 'Transaction was rejected or failed.');
     } finally {
       setIsSending(false);
     }
   };
 
+  const currentMax = selectedAsset === 'APXVD' ? apxvdBalance : nativeBalance;
+  const currentAssetLabel = selectedAsset === 'APXVD' ? 'APXVD' : (symbol || 'tBNB');
+  const explorerTxUrl = txHash ? getExplorerTxLink(chainId, txHash) : '';
+
   return (
-    <div className="widget-card glass-panel">
-      <div className="widget-header">
-        <div className="widget-icon gradient-amber">💸</div>
+    <div id="send-section" className="simple-card glass-panel">
+      <div className="simple-card-header">
         <div>
-          <h3 className="widget-title">Quick Transfer</h3>
-          <p className="widget-subtitle">Send native {symbol || 'ETH'} to any address instantly</p>
+          <h3 className="simple-card-title">Send Tokens</h3>
+          <p className="simple-card-sub">Transfer APXVD tokens or BNB to friends</p>
+        </div>
+
+        {/* Clean Asset Selector */}
+        <div className="clean-toggle-pill">
+          <button
+            type="button"
+            className={`toggle-option ${selectedAsset === 'APXVD' ? 'active' : ''}`}
+            onClick={() => setSelectedAsset('APXVD')}
+          >
+            💎 APXVD
+          </button>
+          <button
+            type="button"
+            className={`toggle-option ${selectedAsset === 'NATIVE' ? 'active' : ''}`}
+            onClick={() => setSelectedAsset('NATIVE')}
+          >
+            ⚡ {symbol || 'tBNB'}
+          </button>
         </div>
       </div>
 
       {error && (
-        <div className="auth-alert-error" style={{ marginBottom: '1rem' }}>
-          <span>⚠️</span>
-          <span>{error}</span>
+        <div className="simple-alert-error">
+          <span>⚠️ {error}</span>
         </div>
       )}
 
       {txHash && (
-        <div className="tx-success-banner" style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span>✅</span>
-            <strong>Transaction Broadcasted!</strong>
+        <div className="simple-alert-success">
+          <div>
+            <strong>✓ Transfer Confirmed!</strong>
+            <div className="tx-hash-line font-mono">{txHash.substring(0, 16)}...{txHash.substring(txHash.length - 8)}</div>
           </div>
-          <div className="tx-hash-preview" title={txHash}>
-            Hash: {txHash.substring(0, 10)}...{txHash.substring(txHash.length - 8)}
-          </div>
+          {explorerTxUrl && (
+            <a href={explorerTxUrl} target="_blank" rel="noreferrer" className="simple-ext-link">
+              View on BscScan ↗
+            </a>
+          )}
         </div>
       )}
 
-      <form onSubmit={handleSend} className="transfer-form">
-        <div className="form-input-group">
-          <label className="form-input-label" htmlFor="recipient-address">
-            Recipient Address
-          </label>
+      <form onSubmit={handleSend} className="simple-form">
+        {/* Recipient Input */}
+        <div className="form-group">
+          <label className="form-label" htmlFor="send-recipient">Recipient Address</label>
           <input
-            id="recipient-address"
+            id="send-recipient"
             type="text"
-            className="form-input mono"
-            placeholder="0x71C... or friend's address"
+            className="clean-input font-mono"
+            placeholder="0x... Friend's wallet address"
             value={recipient}
             onChange={(e) => setRecipient(e.target.value)}
             disabled={!isConnected || isSending}
+            required
           />
+
+          {/* Quick Friend Chips */}
+          {friends.length > 0 && (
+            <div className="quick-friend-chips">
+              <span className="chips-hint">Quick fill:</span>
+              {friends.map((f, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="quick-chip"
+                  onClick={() => setRecipient(f.address)}
+                >
+                  {f.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="form-input-group">
-          <label className="form-input-label" htmlFor="transfer-amount">
-            <span>Amount ({symbol || 'ETH'})</span>
-          </label>
-          <div className="amount-input-wrapper">
+        {/* Amount Input */}
+        <div className="form-group">
+          <div className="form-label-split">
+            <label className="form-label" htmlFor="send-amount">Amount</label>
+            <span className="avail-hint">
+              Available: <strong>{currentMax || '0'} {currentAssetLabel}</strong>
+              <button type="button" className="max-text-btn" onClick={handleMaxClick} disabled={!isConnected || isSending}>
+                MAX
+              </button>
+            </span>
+          </div>
+
+          <div className="input-with-tag">
             <input
-              id="transfer-amount"
+              id="send-amount"
               type="number"
               step="any"
               min="0"
-              className="form-input mono"
-              placeholder="0.05"
+              className="clean-input font-mono"
+              placeholder="0.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               disabled={!isConnected || isSending}
+              required
             />
-            <span className="currency-tag">{symbol || 'ETH'}</span>
+            <span className="clean-input-tag">{currentAssetLabel}</span>
           </div>
         </div>
 
+        {/* Submit Button */}
         <button
           type="submit"
-          className="btn-modern btn-modern-primary"
-          disabled={!isConnected || isSending}
-          style={{ width: '100%', marginTop: '0.5rem' }}
+          className="btn-modern btn-modern-primary simple-submit-btn"
+          disabled={!isConnected || isSending || !amount || !recipient}
         >
-          {isSending ? 'Confirming in MetaMask...' : `Transfer ${amount ? `${amount} ${symbol || 'ETH'}` : ''} →`}
+          {isSending ? (
+            <>
+              <div className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
+              <span>Confirming in MetaMask...</span>
+            </>
+          ) : (
+            <span>Send {amount ? `${amount} ${currentAssetLabel}` : 'Tokens'} →</span>
+          )}
         </button>
       </form>
     </div>

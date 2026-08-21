@@ -1,25 +1,17 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import LoadingScreen from './LoadingScreen';
 
 /**
  * ProtectedRoute — Auth guard component.
+ * Displays the futuristic Web3 LoadingScreen while validating authentication.
  * Redirects unauthenticated users to /login.
- * Shows a loading indicator while validating the token.
  */
 export default function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-        <div className="spinner" style={{ width: 32, height: 32, borderWidth: 3 }} />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (!isAuthenticated) {

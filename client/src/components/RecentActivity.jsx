@@ -1,57 +1,66 @@
-export default function RecentActivity({ transactions }) {
+import { getExplorerTxLink } from '../config/tokenConfig';
+
+export default function RecentActivity({ transactions, onClearHistory }) {
   return (
-    <div className="widget-card glass-panel" style={{ gridColumn: '1 / -1' }}>
-      <div className="widget-header">
-        <div className="widget-icon gradient-emerald">📜</div>
+    <div className="simple-card glass-panel activity-card">
+      <div className="simple-card-header">
         <div>
-          <h3 className="widget-title">Live Transaction Activity</h3>
-          <p className="widget-subtitle">Recent transfers and contract interactions</p>
+          <h3 className="simple-card-title">Recent Transactions</h3>
+          <p className="simple-card-sub">Your token transfers and on-chain activity</p>
         </div>
+
+        {transactions && transactions.length > 0 && onClearHistory && (
+          <button className="btn-clear-subtle" onClick={onClearHistory} title="Clear history">
+            Clear
+          </button>
+        )}
       </div>
 
-      {(!transactions || transactions.length === 0) ? (
-        <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          <span>💡 No transactions executed in this session yet. Try sending a quick transfer above!</span>
+      {!transactions || transactions.length === 0 ? (
+        <div className="activity-empty-state">
+          <span className="empty-icon">💎</span>
+          <div className="empty-title">No transactions yet</div>
+          <div className="empty-desc">Send or receive APXVD tokens to see live records here.</div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {transactions.map((tx, idx) => (
-            <div
-              key={idx}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0.85rem 1.15rem',
-                background: 'rgba(11, 17, 38, 0.6)',
-                border: '1px solid var(--border-glass)',
-                borderRadius: 'var(--radius-md)',
-                flexWrap: 'wrap',
-                gap: '0.5rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <span style={{ fontSize: '1.25rem' }}>📤</span>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
-                    Sent {tx.amount} {tx.symbol}
+        <div className="clean-tx-list">
+          {transactions.map((tx, idx) => {
+            const explorerUrl = tx.hash ? getExplorerTxLink(tx.chainId || '97', tx.hash) : '';
+            return (
+              <div key={idx} className="clean-tx-item">
+                <div className="tx-left-col">
+                  <div className="tx-type-avatar">
+                    {tx.symbol === 'APXVD' ? '💎' : '↗'}
                   </div>
-                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    To: {tx.to.substring(0, 8)}...{tx.to.substring(tx.to.length - 6)}
+                  <div>
+                    <div className="tx-amount-row">
+                      <span className="tx-amount-main">{tx.amount}</span>
+                      <span className="tx-badge">{tx.type || 'Transfer'}</span>
+                    </div>
+                    <div className="tx-to-sub font-mono">
+                      To: {typeof tx.to === 'string' && tx.to.startsWith('0x') && tx.to.length > 12
+                        ? `${tx.to.substring(0, 6)}...${tx.to.substring(tx.to.length - 4)}`
+                        : tx.to}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.75rem', color: '#6ee7b7', fontWeight: 600 }}>
-                  Confirmed (Block #{tx.blockNumber || 'Mined'})
-                </div>
-                <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  {tx.timestamp}
+                <div className="tx-right-col">
+                  <span className="tx-time-sub font-mono">{tx.timestamp || 'Just now'}</span>
+                  {explorerUrl && (
+                    <a
+                      href={explorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="tx-explorer-link"
+                    >
+                      BscScan ↗
+                    </a>
+                  )}
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
