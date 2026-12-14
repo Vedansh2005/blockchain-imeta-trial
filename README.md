@@ -7,7 +7,7 @@ This project demonstrates a full local Ethereum development workflow using **Har
 ## 📄 Documentation
 
 For full details on implementation, architecture, and commands, refer to:
-👉 **[PROJECT_DOCUMENTATION.md](file:///c:/Users/vedan/OneDrive/Desktop/blockchain-imeta/blockchain-imeta-trial/PROJECT_DOCUMENTATION.md)**
+👉 **[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)**
 
 ---
 
